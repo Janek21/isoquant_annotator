@@ -2,15 +2,15 @@
 
 [IsoQuant](https://github.com/ablab/IsoQuant)-based transcript annotation for protist long-read RNA-seq: sets up a species, runs IsoQuant per platform (PacBio + Nanopore), merges the results, and evaluates the annotation with gene/transcript counts and BUSCO. Built for an HPC/SLURM cluster.
 
-Engine repository — long-read assembly + annotation, *guided* (uses a reference annotation when available, falls back to de novo mode otherwise). Used alongside [LyRic_annotator](https://github.com/Janek21/LyRic_annotator) (unguided) and [geneid-training](https://github.com/Janek21/geneid-training) in a larger protist annotation pipeline.
+Engine repository - long-read assembly + annotation, *guided* (uses a reference annotation when available, falls back to de novo mode otherwise). Used alongside [LyRic_annotator](https://github.com/Janek21/LyRic_annotator) (unguided) and [geneid-training](https://github.com/Janek21/geneid-training) in a larger protist annotation pipeline.
 
 ## Overview
 
 `isoquant_execute.sh` chains the whole thing for one species, via SLURM job dependencies:
 
-1. **Setup** (inline in `isoquant_execute.sh`) — stages the genome FASTA, converts the reference GFF to a clean GTF if one exists (or runs de novo otherwise), selects long-read SRA runs, and submits the ENA read-download array job (skipped if the reads were already downloaded by `LyRic_annotator` on the same machine).
-2. **`scripts/isoquant_run.sh`** — SLURM array (task 0 = PacBio, task 1 = Nanopore) that runs IsoQuant for whichever platforms have selected runs, once downloads finish.
-3. **`evaluation.sh`** — merges the per-platform `transcript_models.gtf` outputs (AGAT), extracts the longest isoform per gene, predicts ORFs (TransDecoder), counts gene/transcript models, and runs BUSCO (taxon-specific + eukaryote lineages).
+1. **Setup** (inline in `isoquant_execute.sh`) - stages the genome FASTA, converts the reference GFF to a clean GTF if one exists (or runs de novo otherwise), selects long-read SRA runs, and submits the ENA read-download array job (skipped if the reads were already downloaded by `LyRic_annotator` on the same machine).
+2. **`scripts/isoquant_run.sh`** - SLURM array (task 0 = PacBio, task 1 = Nanopore) that runs IsoQuant for whichever platforms have selected runs, once downloads finish.
+3. **`evaluation.sh`** - merges the per-platform `transcript_models.gtf` outputs (AGAT), extracts the longest isoform per gene, predicts ORFs (TransDecoder), counts gene/transcript models, and runs BUSCO (taxon-specific + eukaryote lineages).
 
 `turbo.sh` is a SLURM array job that runs `isoquant_execute.sh` across a whole list of species.
 
@@ -62,10 +62,10 @@ python3 scripts/make_summary_tables.py [summary_dir]
 
 ## Output
 
-- `<species_name>/output/<pacbio|nanopore>/` — raw per-platform IsoQuant output
-- `<species_name>/output/eval/` — per-species working files (merged GTF, longest-isoform transcriptome, predicted proteome, BUSCO run dirs)
-- `summary/` — central, persistent results, independent of the per-species folders:
-  - `counts/` — per-species gene/transcript counts + derived metrics (density, isoforms/gene, coding fraction)
-  - `busco_lineage/`, `busco_eukaryote/` — BUSCO JSON results + plots
-  - `pred/` — merged predicted annotations
-  - `counts_summary.tsv`, `busco_summary.tsv`, `general_summary.tsv` — final aggregate tables from `make_summary_tables.py`
+- `<species_name>/output/<pacbio|nanopore>/` - raw per-platform IsoQuant output
+- `<species_name>/output/eval/` - per-species working files (merged GTF, longest-isoform transcriptome, predicted proteome, BUSCO run dirs)
+- `summary/` - central, persistent results, independent of the per-species folders:
+  - `counts/` - per-species gene/transcript counts + derived metrics (density, isoforms/gene, coding fraction)
+  - `busco_lineage/`, `busco_eukaryote/` - BUSCO JSON results + plots
+  - `pred/` - merged predicted annotations
+  - `counts_summary.tsv`, `busco_summary.tsv`, `general_summary.tsv` - final aggregate tables from `make_summary_tables.py`

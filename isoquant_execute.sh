@@ -98,17 +98,28 @@ if [ -z "$search_res" ]; then
 fi
 echo "$search_res" > "$species_name/full_srr.tsv"
 
-python3 "$scripts_dir/select_accessions.py" -i "$species_name/full_srr.tsv" -o "$species_name/srr_select.tsv" -s "$species_name/srr_list.tsv" -e error_species.txt -t 15 -m 18
+python3 "$scripts_dir/select_accessions.py" -i "$species_name/full_srr.tsv" -o "$species_name/srr_select.tsv" -s "$species_name/srr_list.tsv" -e error_species.txt -t 15 -m 23
 
 #if nothing survived the filtering (file missing or empty), clean up and abort this species 
 #[Species, SRA, size] rows are logged to error_species.txt by select_accessions.py
-srr_count=$(wc -l < "$species_name/srr_select.tsv" 2>/dev/null || echo 0)
+srr_count=$(wc -l < "$species_name/srr_select.tsv" 2>/dev/null)
+srr_uniq=$(sort -u "$species_name/srr_list.tsv" | wc -l 2>/dev/null)
 if [ ! -s "$species_name/srr_select.tsv" ]; then
 	echo "No SRA selected for $species_name; logged to error_species.txt. Removing $species_name and aborting."
 	rm -rf "$species_name"
 	exit 1
 fi
-echo "Selected SRA are $srr_count"
+echo "Selected SRA are $srr_count($srr_uniq unique)"
+
+#remove repeated
+sort -u "$species_name/srr_select.tsv" > "$species_name/srr_select.tmp.tsv"
+cat "$species_name/srr_select.tmp.tsv" > "$species_name/srr_select.tsv"
+rm "$species_name/srr_select.tmp.tsv"
+
+sort -u "$species_name/srr_list.tsv" > "$species_name/srr_list.tmp.tsv"
+cat "$species_name/srr_list.tmp.tsv" > "$species_name/srr_list.tsv"
+rm "$species_name/srr_list.tmp.tsv"
+
 
 #determine which platforms have runs (col9 = Platform in srr_select.tsv)
 #array 0 = PacBio, 1 = Nanopore
@@ -127,7 +138,7 @@ fi
 iq_array=$(IFS=,; echo "${iq_tasks[*]}")   #e.g. "0,1", "0", or "1"
 
 #3. submit the ENA download array (one task per run)
-lyric_dir="$HOME/git/lyric_annotator/$species_name/data/fastq"
+lyric_dir=$(realpath "../lyric_annotator/$species_name/data/fastq")
 
 #check lyric existence
 if [ -d "$lyric_dir" ];then
@@ -177,3 +188,5 @@ ev_jobid=$(sbatch --parsable \
 	--time=90 \
 	"evaluation.sh" "$species_name" "$busco_db")
 echo "Evaluation submitted: job $ev_jobid (starts after job $iq_jobid)"
+
+echo "Pipeline chain for $species_name: download(${dl_jobid:-none}) -> run($iq_jobid) -> eval($ev_jobid)"
